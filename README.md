@@ -188,13 +188,30 @@ mvn -Denforcer.skip=true test
 
 ### 3.1 Configure environment
 
-Create / verify `/app/frontend/.env`:
+> 🛑 **REQUIRED** — without this the app loads but every API call goes to `http://localhost:3000/undefined/api/...` and returns **404**.
+
+Create `/app/frontend/.env` (it is **not** committed; you must create it locally):
 
 ```bash
+# /app/frontend/.env
 REACT_APP_BACKEND_URL=http://localhost:8001
 ```
 
-For the hosted preview environment this URL is preset — don't change it locally if you're using the deployed backend.
+Notes:
+- No quotes, no trailing slash.
+- Create React App reads `.env` **only at startup**. After editing, **stop and restart** `yarn start` (Ctrl+C, then `yarn start`). Hot-reload will not pick up env changes.
+- For the hosted preview environment this URL is preset by the platform — don't change it if you're using the deployed backend.
+
+Verify the value is being read by the running dev server:
+```bash
+# in another terminal
+curl -s http://localhost:3000/ | grep -o 'REACT_APP_BACKEND_URL[^"]*' || echo "(it is injected at build, not in HTML — open DevTools > Console)"
+```
+Easiest check: open the app, DevTools → Console, type:
+```js
+process // not available in browser; instead look for a green forest banner
+```
+If the env is missing the app now shows a full-screen forest-green error banner pointing here.
 
 ### 3.2 Install & run
 
@@ -278,9 +295,11 @@ services:
 
 | Symptom | Fix |
 |---|---|
+| **Browser hits `http://localhost:3000/undefined/api/...` and 404s** | `REACT_APP_BACKEND_URL` is missing from `/app/frontend/.env`. Create the file (see § 3.1) and **restart** `yarn start` (CRA only reads `.env` at startup). |
 | `/api/health` 502 / connection refused | Backend not up. `java -version` (need 17). Check logs printed by `java -jar`. |
 | `Failed to initialize pool: Feature not supported "AUTO_SERVER..."` | Old DB URL setting. Use the shipped `application.properties`. |
 | `mvn` enforcer plugin error about `checkSnakeYaml` | Add `-Denforcer.skip=true` to the build (already in instructions). |
+| `no main manifest attribute, in target/backend-0.1.jar` | You ran the wrong jar. Use `target/backend-0.1.jar` (the shaded one Micronaut produces); ignore `target/original-backend-0.1.jar`. |
 | Frontend shows toast `Login failed` | Backend not reachable at `REACT_APP_BACKEND_URL`. Curl `/api/health` from your laptop. |
 | `409 email_taken` on signup | That email already exists in H2. Use a different one or reset DB (§ 2.7). |
 | Token expired (`401` after a while) | JWT lasts 2 hours — log in again. |
